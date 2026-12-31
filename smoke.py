@@ -13,6 +13,8 @@ from run import options
 
 CLAUDE, SIFT = "claude.ai", "s-cdn.anthropic.com"
 CASES = [
+    (CLAUDE, "/", 204),
+    (CLAUDE, "/api/account", 204),
     (CLAUDE, "/api/organizations/test/device_check_token", 403),
     (CLAUDE, "/api/organizations/test/device_check_token?x=1", 403),
     (CLAUDE, "/api/organizations/test/device_check_token/", 403),
@@ -54,7 +56,10 @@ def requestheaders(flow):
             for host, path, expected in CASES:
                 conn = http.client.HTTPSConnection("127.0.0.1", port, context=ctx, timeout=5)
                 conn.set_tunnel(host, 443)
-                conn.request("POST", path, b"synthetic")
+                if path in ("/", "/api/account"):
+                    conn.request("GET", path)
+                else:
+                    conn.request("POST", path, b"synthetic")
                 response = conn.getresponse()
                 body = response.read()
                 conn.close()

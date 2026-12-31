@@ -104,9 +104,19 @@ To see a URL path inside HTTPS, you have to decrypt the traffic. 🔓 A hosts fi
 .venv/bin/python mac.py install
 ```
 
-Approve the certificate and Mitmproxy Redirector prompts, then **fully quit and reopen Claude**. 🔁 A login agent uses [local capture](https://docs.mitmproxy.org/stable/concepts/modes/) for processes named `Claude`. Leave the checkout and its virtual environment where they are. Chrome isn't covered.
+Approve the certificate and Mitmproxy Redirector prompts, then **fully quit and reopen Claude**. 🔁 A login agent uses [local capture](https://docs.mitmproxy.org/stable/concepts/modes/) for processes named `Claude`. The installer uses `uv` to download a private Python 3.12 and install mitmproxy under `~/Library/Application Support/Fingerless Claude/`. After installation you can move or delete the checkout and its virtual environment. Chrome isn't covered.
 
-🧹 **Remove:** `.venv/bin/python mac.py remove` stops the agent and revokes trust. Then delete the printed state directory, and disable Mitmproxy Redirector in System Settings if nothing else uses it.
+**Upgrading from Finchless or an earlier checkout-based install?** Run the install command above from the new checkout before moving the old one. It stops the old agent, checks that the replacement stays running, then revokes Finchless trust. If startup fails it tries to restore the previous job. Keep the old checkout available until Claude reloads successfully. If the installer reports a certificate missing required domains, run `.venv/bin/python mac.py remove`, move the printed state directory aside and reinstall.
+
+🧹 **Remove:** `.venv/bin/python mac.py remove` stops the agent and revokes trust. If you deleted the checkout, use the removal command printed at install time. You can also recover that command from the installed agent with these steps.
+
+```sh
+agent="$HOME/Library/LaunchAgents/io.github.dawsbot.fingerless-claude.plist"
+python_path=$(plutil -extract ProgramArguments.0 raw "$agent") &&
+  "$python_path" "$(dirname "$(dirname "$python_path")")/mac.py" remove
+```
+
+Then delete the printed state directory, and disable Mitmproxy Redirector in System Settings if nothing else uses it.
 
 ## 🪟 Windows · PowerShell
 
@@ -129,6 +139,10 @@ Approve the certificate and Mitmproxy Redirector prompts, then **fully quit and 
 3. Open claude.ai in that profile. Only that profile is covered.
 
 🧹 **Remove:** restore the profile's old proxy settings, delete the Fingerless Claude authority, press Ctrl+C in the terminal, and delete `~/.fingerless-claude`.
+
+## macOS installer test
+
+Run `.venv/bin/python smoke_mac.py` on macOS to test upgrades with temporary launchd jobs. It requires `uv` and network access for dependencies. It mocks Keychain operations and uses a sleeping process in place of local capture.
 
 ## ✅ Receipts
 
