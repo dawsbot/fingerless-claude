@@ -1,15 +1,28 @@
 # Finchless
 
-**Ask Claude a question. Give its device check a 403.**
+**You asked Claude to write code. Why did it need to know if your disk was encrypted?**
 
-Finchless is a tiny local HTTPS filter for one Claude device-check route. The blocking rule fits on [one screen](guard.py).
+Anthropic shipped a hidden device check called **Umber Finch** in Claude Desktop. [Critics called it spyware](https://www.axios.com/2026/12/29/anthropic-backlash-claude-secret-tracking-tool). [Anthropic says](https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude) it collected hashed hardware identifiers, antivirus status, disk encryption status and VPN use to fight account resale. The test ran on fewer than 10% of personal Desktop accounts from December 15 to 27, 2026. Anthropic turned it off.
+
+**Finchless gives the known device-check request a local 403 if it returns.** [Read the rule](guard.py) · [Try it offline](#try-it-offline) · [See the limits](#limits)
 
 ```text
 POST  /api/organizations/…/device_check_token    →  403  Blocked locally by Finchless
 POST  /api/organizations/…/chat_conversations    →  pass through
 ```
 
-[Researchers found](https://sysnote.net/news/claude-desktop-20-10192-1-drops-glistening-summit-a-browser-device-signal-check) that Claude Desktop 20.3155.2 included a browser check called **Glistening Summit**. Its report function used the route above. The researchers found the module gone in Windows build 20.10192.1. Finchless blocks that route if it comes back.
+## What researchers found
+
+[![WildVariable01 reports 153 system queries and 136 report fields in an offline Windows test.](posts/WildVariable01.png)](https://x.com/WildVariable01/status/2137028909870858703)
+[![Addy Osmani says the test was switched off and did not read chats.](posts/addyosmani.png)](https://x.com/addyosmani/status/2137276318526148657)
+
+Then researchers found a second check, **Glistening Summit**, using the same route. [A Windows build comparison](https://sysnote.net/news/claude-desktop-20-10192-1-drops-glistening-summit-a-browser-device-signal-check) found it in 20.3155.2 and absent from 20.10192.1. Finding code on disk doesn't establish that it ran.
+
+[![gocacheme found Glistening Summit on a Mac but could not confirm it was sending data.](posts/gocacheme.png)](https://x.com/gocacheme/status/2138095993614954539)
+
+*Click each excerpt for the original post on X.*
+
+## Try it offline
 
 **Try it without trusting a certificate.** Install [uv](https://docs.astral.sh/uv/), then run these commands on macOS, Linux or Windows.
 
