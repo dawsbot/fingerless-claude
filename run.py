@@ -5,8 +5,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 HOME = Path.home()
-STATE = (HOME / "Library/Application Support/Finchless" if sys.platform == "darwin"
-         else HOME / ".finchless")
+STATE = (HOME / "Library/Application Support/Fingerless Claude" if sys.platform == "darwin"
+         else HOME / ".fingerless-claude")
 HOST = r"^claude\.ai:443$"
 
 

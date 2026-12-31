@@ -1,4 +1,4 @@
-"""Finchless: short-circuit the known device-check route before forwarding."""
+"""Fingerless Claude: short-circuit the known device-check route before forwarding."""
 import re
 from urllib.parse import unquote
 from mitmproxy import http
@@ -12,7 +12,7 @@ def requestheaders(flow: http.HTTPFlow) -> None:
     if (req.scheme == "https" and req.pretty_host.lower() == "claude.ai"
             and req.port == 443 and ROUTE.fullmatch(path)):
         flow.response = http.Response.make(
-            403, b"Blocked locally by Finchless", {"Cache-Control": "no-store"}
+            403, b"Blocked locally by Fingerless Claude", {"Cache-Control": "no-store"}
         )
 
 

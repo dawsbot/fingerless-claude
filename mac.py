@@ -7,10 +7,10 @@ import sys
 from pathlib import Path
 from run import HERE, HOME, STATE, init
 
-LABEL = "io.github.dawsbot.finchless"
+LABEL = "io.github.dawsbot.fingerless-claude"
 AGENT = HOME / "Library/LaunchAgents" / (LABEL + ".plist")
 DOMAIN = f"gui/{os.getuid()}"
-CERT = STATE / "finchless.crt"
+CERT = STATE / "fingerless-claude.crt"
 
 
 def stop():

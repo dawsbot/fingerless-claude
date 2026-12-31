@@ -9,12 +9,12 @@ from mitmproxy.certs import create_ca
 def issue(state):
     state.mkdir(mode=0o700, parents=True, exist_ok=True)
     leaf = state / "claude.pem"
-    root = state / "finchless.crt"
+    root = state / "fingerless-claude.crt"
     if leaf.exists() and root.exists():
         return root
     if leaf.exists() or root.exists():
         raise RuntimeError("Incomplete identity. Remove old trust before replacing it.")
-    issuer, ca = create_ca("Finchless", "Finchless One-Shot CA", 3072)
+    issuer, ca = create_ca("Fingerless Claude", "Fingerless Claude One-Shot CA", 3072)
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     now = datetime.now(timezone.utc)
     cert = (

@@ -47,7 +47,7 @@ def requestheaders(flow):
                         break
                 except OSError:
                     time.sleep(.1)
-            ctx = ssl.create_default_context(cafile=str(state / "finchless.crt"))
+            ctx = ssl.create_default_context(cafile=str(state / "fingerless-claude.crt"))
             for path, expected in CASES:
                 conn = http.client.HTTPSConnection("127.0.0.1", port, context=ctx, timeout=5)
                 conn.set_tunnel("claude.ai", 443)
@@ -55,7 +55,7 @@ def requestheaders(flow):
                 response = conn.getresponse()
                 body = response.read()
                 conn.close()
-                if response.status != expected or (expected == 403 and b"Finchless" not in body):
+                if response.status != expected or (expected == 403 and b"Fingerless Claude" not in body):
                     raise RuntimeError((path, response.status, body[:60]))
             print(sys.platform, len(CASES), "HTTPS cases passed")
         finally:
