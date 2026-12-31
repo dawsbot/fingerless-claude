@@ -1,16 +1,28 @@
-"""Finchless: short-circuit the known device-check route before forwarding."""
-import re
-from urllib.parse import unquote
+"""Bridge mitmproxy request headers to the native Blood policy."""
+import ctypes as c
+from pathlib import Path
+import sys
+
 from mitmproxy import http
 
-ROUTE = re.compile(r"/api/organizations/[^/]+/device_check_token/?")
+LIBRARY = {"darwin": "policy.dylib", "win32": "policy.dll"}.get(sys.platform, "policy.so")
+policy = c.CDLL(str(Path(__file__).resolve().with_name(LIBRARY)))
+policy.finchless_block.argtypes = [c.c_char_p, c.c_size_t, c.c_char_p, c.c_size_t]
+policy.finchless_block.restype = c.c_uint8
+policy.blood_last_trap_code.argtypes = []
+policy.blood_last_trap_code.restype = c.c_int32
 
 
 def requestheaders(flow: http.HTTPFlow) -> None:
     req = flow.request
-    path = unquote(req.path.partition("?")[0])
-    if (req.scheme == "https" and req.pretty_host.lower() == "claude.ai"
-            and req.port == 443 and ROUTE.fullmatch(path)):
+    if req.scheme != "https" or req.port != 443:
+        return
+    host = req.pretty_host.encode()
+    target = req.path.encode(errors="surrogateescape")
+    block = policy.finchless_block(host, len(host), target, len(target))
+    if policy.blood_last_trap_code():
+        flow.response = http.Response.make(503, b"Finchless policy unavailable")
+    elif block:
         flow.response = http.Response.make(
             403, b"Blocked locally by Finchless", {"Cache-Control": "no-store"}
         )

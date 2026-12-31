@@ -9,3 +9,6 @@ __pycache__/
 .DS_Store
 
 *.crt
+policy.dylib
+policy.so
+policy.dll

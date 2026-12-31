@@ -1,0 +1,5 @@
+Package {
+    name: "finchless"
+    version: "0.1.0"
+    ffi: Ffi { symbols: ["finchless_block"] }
+}

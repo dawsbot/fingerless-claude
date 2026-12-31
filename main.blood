@@ -1,0 +1,31 @@
+namespace finchless
+
+priv fn matches(host: str, target: str) -> bool {
+    if std.text.ascii_lower_str(host) != "claude.ai" { return false }
+    let path = (std.text.split_once(target, "?") ?? std.text.Pair { before: target.clone(), after: "" }).before
+    let decoded = ""
+    std.url.decode_segment(path, mut decoded) catch { std.Malformed { .. } => return false }
+    let route = std.text.strip_suffix(decoded, "/") ?? decoded
+    let tail = std.text.strip_prefix(route, "/api/organizations/") catch { NotFound => return false }
+    let org = std.text.strip_suffix(tail, "/device_check_token") catch { NotFound => return false }
+    org != "" && !std.text.contains(org, "/")
+}
+
+@export("finchless_block")
+pub fn finchless_block(host: [u8], target: [u8]) -> u8 {
+    if matches(std.text.from_utf8_lossy(host), std.text.from_utf8_lossy(target)) { return 1 }
+    0
+}
+
+test "device check" {
+    assert matches("claude.ai", "/api/organizations/x/device_check_token")
+    assert matches("CLAUDE.AI", "/api/organizations/x/device_check_token/?a=1")
+    assert matches("claude.ai", "/api/organizations/x/%64evice_check_token")
+}
+
+test "pass through" {
+    assert !matches("example.com", "/api/organizations/x/device_check_token")
+    assert !matches("claude.ai", "/api/organizations/x/chat_conversations")
+    assert !matches("claude.ai", "/api/organizations//device_check_token")
+    assert !matches("claude.ai", "/api/organizations/x%2Fy/device_check_token")
+}

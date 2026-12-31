@@ -22,12 +22,14 @@ def stop():
 
 
 def install():
+    if not (HERE / "policy.dylib").is_file():
+        sys.exit("Build policy.dylib first.")
     init()
     subprocess.run(["security", "add-trusted-cert", "-r", "trustRoot", "-p", "ssl",
                     "-k", str(HOME / "Library/Keychains/login.keychain-db"),
                     str(CERT)], check=True)
     stop()
-    for name in ("guard.py", "run.py"):
+    for name in ("guard.py", "run.py", "policy.dylib"):
         shutil.copyfile(HERE / name, STATE / name)
     AGENT.parent.mkdir(exist_ok=True, parents=True)
     config = dict(Label=LABEL, RunAtLoad=True, KeepAlive=True, ThrottleInterval=30,
