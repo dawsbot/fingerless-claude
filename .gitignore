@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pem
+*.p12
+*.cer
+*.key
+*.log
+*.mitm
+.DS_Store
+
+*.crt
