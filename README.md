@@ -10,14 +10,19 @@ That was **Umber Finch**, a hidden device check Anthropic shipped in Claude Desk
 
 ## 🔥 Fingerless Claude slams the door
 
-If the known device-check request ever comes back, it gets a **local 403** and never leaves your machine. 💥 Your chats pass through untouched.
+Two blocks, both answered with a **local 403** before anything leaves your machine. 💥 Your chats pass through untouched.
+
+- 🐦 **Umber Finch / Glistening Summit:** the device-check route on claude.ai, if it ever comes back.
+- 🔍 **Sift:** every request to `s-cdn.anthropic.com`, where Claude loads Sift's fingerprinting script and sends its beacons. **This one is still live.** 👇
 
 ```text
-POST  /api/organizations/…/device_check_token    →  ⛔ 403  Blocked locally by Fingerless Claude
-POST  /api/organizations/…/chat_conversations    →  ✅ pass through
+POST  claude.ai/api/organizations/…/device_check_token  →  ⛔ 403  Blocked locally by Fingerless Claude
+GET   s-cdn.anthropic.com/js/s-122.js                  →  ⛔ 403  (Sift's script never loads)
+GET   s-cdn.anthropic.com/images/<random>.gif?…        →  ⛔ 403  (no beacon goes out)
+POST  claude.ai/api/organizations/…/chat_conversations  →  ✅ pass through
 ```
 
-👉 [Read the rule (22 lines)](guard.py) · 🧪 [Try it offline](#-try-it-in-60-seconds) · ⚠️ [Know the limits](#-limits-no-bs)
+👉 [Read the rules (24 lines)](guard.py) · 🧪 [Try it offline](#-try-it-in-60-seconds) · ⚠️ [Know the limits](#-limits-no-bs)
 
 ## 📣 What people are saying
 
@@ -59,6 +64,20 @@ POST  /api/organizations/…/chat_conversations    →  ✅ pass through
 
 🔎 **Glistening Summit** hits the same device-check route Umber Finch used. [A Windows build comparison](https://sysnote.net/news/claude-desktop-20-10192-1-drops-glistening-summit-a-browser-device-signal-check) found it in 20.3155.2 and gone from 20.10192.1. Code on disk doesn't prove it ran, but if it calls that route, **it eats a 403 too.** 🍽️
 
+## 🔍 Sift is still running. We checked.
+
+On a Mac running Claude Desktop 20.10192.1, Claude's own web cache held:
+
+- 📜 `s-cdn.anthropic.com/js/s-122.js`, Sift's tracking script (the file names itself `Sift` / `siftjs`)
+- 📡 **14 beacons** to `s-cdn.anthropic.com/images/<random>.gif`, dated **December 18 to 30, 2026**, days **after** Anthropic said its test ended on the 27th
+- 🧬 **78 fields in every beacon**, including your account's user ID, a session ID, user agent, screen size, color depth, time zone and dozens of 32-character fingerprint hashes
+
+Check your own Mac. This prints the newest beacon's field names, not their values:
+
+```sh
+python3 -c 'import os,re,urllib.parse as u;C=os.path.expanduser("~/Library/Application Support/Claude/Cache.noindex/Cache_Data");h=sorted((os.path.getmtime(p),m.group(0).decode()) for p in (os.path.join(C,n) for n in os.listdir(C)) if os.path.isfile(p) for m in [re.search(rb"https://s-cdn\.anthropic\.com/images/[!-~]+",open(p,"rb").read())] if m);print(len(h),"Sift beacons cached");h and print(" ".join(k for k,_ in u.parse_qsl(u.urlparse(h[-1][1]).query)))'
+```
+
 ## 🧪 Try it in 60 seconds
 
 No login. No certificate trust. No system changes. Just synthetic HTTPS requests against a local stand-in for Claude. Install [uv](https://docs.astral.sh/uv/), then on macOS, Linux or Windows:
@@ -75,8 +94,8 @@ uv run --no-project python smoke.py
 
 To see a URL path inside HTTPS, you have to decrypt the traffic. 🔓 A hosts file can only block a whole domain. So be clear-eyed:
 
-- 🧠 **Fingerless Claude can read all proxied claude.ai traffic in memory**, chats and cookies included. Request logging and flow recording are **off**. Every other HTTPS host passes through without decryption.
-- 🔑 [Setup](identity.py) creates a local CA, signs **one** certificate for `claude.ai`, then **throws away the CA signing key**. The saved site key can impersonate claude.ai on devices that trust this CA. **Keep it private.**
+- 🧠 **Fingerless Claude can read all proxied claude.ai and s-cdn.anthropic.com traffic in memory**, chats and cookies included. Request logging and flow recording are **off**. Every other HTTPS host passes through without decryption.
+- 🔑 [Setup](identity.py) creates a local CA, signs **one** certificate for `claude.ai` and `s-cdn.anthropic.com`, then **throws away the CA signing key**. The saved site key can impersonate both on devices that trust this CA. **Keep it private.**
 - ✅ Trust **only** `fingerless-claude.crt`. ❌ Never trust mitmproxy's separate fallback CA under `untrusted/`.
 
 ## 🍎 macOS · Claude Desktop
@@ -115,15 +134,15 @@ Approve the certificate and Mitmproxy Redirector prompts, then **fully quit and 
 
 | Environment | Verified December 30, 2026 |
 | --- | --- |
-| 🍎 macOS | Six HTTPS cases, Electron proxy request, native process capture with a synthetic helper, live public robots.txt pass-through |
-| 🪟 Windows, physical PC | Six HTTPS cases and a local proxy 403 |
-| 🐧 Linux, Docker with networking disabled | Six HTTPS cases and a local proxy 403 |
+| 🍎 macOS | Eight HTTPS cases (Sift included), Electron proxy request, native process capture with a synthetic helper, live public robots.txt pass-through |
+| 🪟 Windows, physical PC | Six HTTPS cases and a local proxy 403, before the Sift rule |
+| 🐧 Linux, Docker with networking disabled | Six HTTPS cases and a local proxy 403, before the Sift rule |
 
 No signed-in sessions were used for testing. Browser setup on Windows and Linux hasn't been tested end to end.
 
 ## ⚠️ Limits (no BS)
 
-- 🎯 It blocks **one exact route**: the organization device-check path on `https://claude.ai:443`, with or without a query string or trailing slash. It **can't** stop local collection, Sift, a renamed endpoint, or connections outside the filter.
+- 🎯 It blocks **one exact route** on `https://claude.ai:443` (the organization device-check path, with or without a query string or trailing slash) and **all of** `https://s-cdn.anthropic.com:443`. It **can't** stop local collection, Sift moving to another domain, a renamed endpoint, or connections outside the filter.
 - 💔 If Claude ever *requires* the device check, blocking it could lock you out. Local capture fails **open** if the agent stops. An explicit proxy leaves the browser **offline** if it stops.
 - 📅 The site certificate lasts **365 days**. Remove the old trust and state, then redo setup before it expires. **Never click through a certificate warning.**
 

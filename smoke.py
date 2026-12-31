@@ -11,13 +11,16 @@ import time
 
 from run import options
 
+CLAUDE, SIFT = "claude.ai", "s-cdn.anthropic.com"
 CASES = [
-    ("/api/organizations/test/device_check_token", 403),
-    ("/api/organizations/test/device_check_token?x=1", 403),
-    ("/api/organizations/test/device_check_token/", 403),
-    ("/api/organizations/test/chat_conversations", 204),
-    ("/api/organizations/test/device_check_token_extra", 204),
-    ("/other?url=/api/organizations/test/device_check_token", 204),
+    (CLAUDE, "/api/organizations/test/device_check_token", 403),
+    (CLAUDE, "/api/organizations/test/device_check_token?x=1", 403),
+    (CLAUDE, "/api/organizations/test/device_check_token/", 403),
+    (CLAUDE, "/api/organizations/test/chat_conversations", 204),
+    (CLAUDE, "/api/organizations/test/device_check_token_extra", 204),
+    (CLAUDE, "/other?url=/api/organizations/test/device_check_token", 204),
+    (SIFT, "/js/s-122.js", 403),
+    (SIFT, "/images/123456.gif?bk=test&ui=test", 403),
 ]
 
 
@@ -48,15 +51,15 @@ def requestheaders(flow):
                 except OSError:
                     time.sleep(.1)
             ctx = ssl.create_default_context(cafile=str(state / "fingerless-claude.crt"))
-            for path, expected in CASES:
+            for host, path, expected in CASES:
                 conn = http.client.HTTPSConnection("127.0.0.1", port, context=ctx, timeout=5)
-                conn.set_tunnel("claude.ai", 443)
+                conn.set_tunnel(host, 443)
                 conn.request("POST", path, b"synthetic")
                 response = conn.getresponse()
                 body = response.read()
                 conn.close()
                 if response.status != expected or (expected == 403 and b"Fingerless Claude" not in body):
-                    raise RuntimeError((path, response.status, body[:60]))
+                    raise RuntimeError((host, path, response.status, body[:60]))
             print(sys.platform, len(CASES), "HTTPS cases passed")
         finally:
             proc.terminate()

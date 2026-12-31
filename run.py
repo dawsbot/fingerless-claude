@@ -1,5 +1,6 @@
 """Run with the Python interpreter that has mitmproxy installed."""
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -7,12 +8,14 @@ HERE = Path(__file__).resolve().parent
 HOME = Path.home()
 STATE = (HOME / "Library/Application Support/Fingerless Claude" if sys.platform == "darwin"
          else HOME / ".fingerless-claude")
-HOST = r"^claude\.ai:443$"
+# s-cdn.anthropic.com serves Sift's fingerprinting script and receives its beacons.
+NAMES = ("claude.ai", "s-cdn.anthropic.com")
+HOST = "^(" + "|".join(map(re.escape, NAMES)) + "):443$"
 
 
 def options(state, mode):
     return ["--mode", mode, "--allow-hosts", HOST,
-            "--certs", f"claude.ai={state / 'claude.pem'}",
+            *[arg for name in NAMES for arg in ("--certs", f"{name}={state / 'claude.pem'}")],
             "--set", f"confdir={state / 'untrusted'}", "--set", "flow_detail=0",
             "--set", "termlog_verbosity=error", "--set", "connection_strategy=lazy",
             "--set", "upstream_cert=false", "--set", "stream_large_bodies=1m",
